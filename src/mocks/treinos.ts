@@ -1,0 +1,107 @@
+import type { AtividadeId, Treino } from '../types'
+import { atividades } from './atividades'
+
+function fotos(id: AtividadeId) {
+  const [fotoInicio, fotoFim] = atividades.find((a) => a.id === id)!.fotos
+  return { atividadeId: id, fotoInicio, fotoFim }
+}
+
+export const treinos: Treino[] = [
+  {
+    id: 't1',
+    pessoaId: 'bia',
+    ...fotos('corrida'),
+    quando: 'Hoje, 06:10',
+    duracao: '1h',
+    pontos: 5,
+    reacoes: 4,
+    reagi: false,
+    comentarios: [
+      { id: 'c1', pessoaId: 'caio', texto: 'Isso é hora de gente correr?' },
+      { id: 'c2', pessoaId: 'duda', texto: 'Alguém para essa mulher' },
+    ],
+  },
+  {
+    id: 't2',
+    pessoaId: 'leo',
+    ...fotos('academia'),
+    quando: 'Ontem, 21:40',
+    duracao: '35min',
+    pontos: 3,
+    reacoes: 1,
+    reagi: false,
+    comentarios: [{ id: 'c3', pessoaId: 'bia', texto: 'Foi treinar ou tirar foto?' }],
+    contestacao: {
+      pessoaId: 'caio',
+      motivo: 'Só foi tirar foto',
+      texto: 'Eu tava lá. Foram 30 minutos no bebedouro.',
+      votos: { caio: 'nao-vale', bia: 'nao-vale', nina: 'vale' },
+    },
+  },
+  {
+    id: 't3',
+    pessoaId: 'gabriel',
+    ...fotos('academia'),
+    quando: 'Ontem, 19:05',
+    duracao: '1h10',
+    pontos: 5,
+    reacoes: 3,
+    reagi: false,
+    comentarios: [{ id: 'c4', pessoaId: 'leo', texto: 'Dia de perna, né? Né?' }],
+  },
+  {
+    id: 't4',
+    pessoaId: 'duda',
+    ...fotos('natacao'),
+    quando: 'Ontem, 07:30',
+    duracao: '50min',
+    pontos: 4,
+    reacoes: 5,
+    reagi: true,
+    comentarios: [],
+  },
+  {
+    id: 't5',
+    pessoaId: 'caio',
+    ...fotos('futebol'),
+    quando: 'Sábado, 16:00',
+    duracao: '1h30',
+    pontos: 7,
+    reacoes: 2,
+    reagi: false,
+    comentarios: [{ id: 'c5', pessoaId: 'gabriel', texto: 'Ficou no gol que eu vi' }],
+  },
+  {
+    id: 't6',
+    pessoaId: 'nina',
+    ...fotos('taekwondo'),
+    quando: 'Sábado, 10:00',
+    duracao: '1h',
+    pontos: 5,
+    reacoes: 6,
+    reagi: false,
+    comentarios: [{ id: 'c6', pessoaId: 'leo', texto: 'Não discuto mais com a Nina' }],
+  },
+  {
+    id: 't7',
+    pessoaId: 'gabriel',
+    ...fotos('corrida'),
+    quando: 'Sexta, 18:20',
+    duracao: '45min',
+    pontos: 4,
+    reacoes: 2,
+    reagi: false,
+    comentarios: [],
+  },
+  {
+    id: 't8',
+    pessoaId: 'bia',
+    ...fotos('academia'),
+    quando: 'Sexta, 06:30',
+    duracao: '1h15',
+    pontos: 6,
+    reacoes: 4,
+    reagi: false,
+    comentarios: [],
+  },
+]

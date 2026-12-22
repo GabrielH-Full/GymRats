@@ -1,0 +1,32 @@
+import { useEffect } from 'react'
+import logo from '../../assets/logo.svg'
+
+const cores = ['bg-signal-gold', 'bg-coral-signal', 'bg-recovery-green', 'bg-metric-blue', 'bg-sleep-lilac']
+const confetes = Array.from({ length: 30 }, (_, i) => ({
+  cor: cores[i % cores.length],
+  left: `${(i * 37) % 100}%`,
+  animationDelay: `${(i * 53) % 400}ms`,
+}))
+
+export function Comemoracao({ pontos, onFim }: { pontos: number; onFim: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onFim, 2000)
+    return () => clearTimeout(timer)
+  }, [onFim])
+
+  return (
+    <div
+      role="alert"
+      className="fixed inset-0 z-20 flex flex-col items-center justify-center gap-16 overflow-hidden bg-hero-sky text-center"
+    >
+      <div aria-hidden className="motion-reduce:hidden">
+        {confetes.map(({ cor, ...style }, i) => (
+          <span key={i} style={style} className={`absolute top-0 h-16 w-8 animate-confete ${cor}`} />
+        ))}
+      </div>
+      <img src={logo} alt="" className="size-96 animate-pulo" />
+      <p className="text-card-heading">Tá pago!</p>
+      <p className="text-texto">+{pontos} pontos e o direito de reclamar da dor.</p>
+    </div>
+  )
+}
