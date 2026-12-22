@@ -1,21 +1,26 @@
 import { useState, type FormEvent } from 'react'
-import { Botao } from '../../components/Botao'
-import { CampoLongo } from '../../components/Campo'
-import { useDemo } from '../../state/DemoContext'
+import { useDemo, useNomes } from '../../state/DemoContext'
+import { useSessao } from '../../state/SessaoContext'
+import { useAcao } from '../../state/useAcao'
 import type { Treino } from '../../types'
+import { Botao } from '../Botao'
+import { CampoLongo } from '../Campo'
 
-const motivos = ['Só foi tirar foto', 'Foto repetida', 'Isso não é treino', 'Tempo suspeito']
+const motivos = ['Só foi tirar foto', 'Foto repetida', 'Isso não é treino', 'Modalidade errada', 'Tempo suspeito']
 
 export function Contestar({ treino, onFechar }: { treino: Treino; onFechar: () => void }) {
-  const { pessoas, contestar, avisar } = useDemo()
+  const { contestar } = useDemo()
+  const { avisar } = useSessao()
+  const { pessoaDe } = useNomes()
+  const { ocupado, rodar } = useAcao()
   const [motivo, setMotivo] = useState('')
   const [texto, setTexto] = useState('')
-  const pessoa = pessoas.find((p) => p.id === treino.pessoaId)!
+  const pessoa = pessoaDe(treino.pessoaId)
 
-  function enviar(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault()
-    contestar(treino.id, motivo, texto.trim())
-    avisar('Contestado. Agora o grupo decide.')
+    if (!(await rodar(() => contestar(treino.id, motivo, texto.trim())))) return
+    avisar('Contestado. O grupo tem 48 horas para decidir.')
     onFechar()
   }
 
@@ -47,7 +52,7 @@ export function Contestar({ treino, onFechar }: { treino: Treino; onFechar: () =
         maxLength={200}
         onChange={(e) => setTexto(e.target.value)}
       />
-      <Botao type="submit" disabled={!motivo}>
+      <Botao type="submit" disabled={!motivo || ocupado}>
         Enviar
       </Botao>
     </form>

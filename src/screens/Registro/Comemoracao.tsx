@@ -8,11 +8,11 @@ const confetes = Array.from({ length: 30 }, (_, i) => ({
   animationDelay: `${(i * 53) % 400}ms`,
 }))
 
-export function Comemoracao({ pontos, onFim }: { pontos: number; onFim: () => void }) {
+export function Comemoracao({ pontos, conta, onFim }: { pontos: number; conta: boolean; onFim: () => void }) {
   useEffect(() => {
-    const timer = setTimeout(onFim, 2000)
+    const timer = setTimeout(onFim, conta ? 2000 : 4000)
     return () => clearTimeout(timer)
-  }, [onFim])
+  }, [conta, onFim])
 
   return (
     <div
@@ -26,7 +26,11 @@ export function Comemoracao({ pontos, onFim }: { pontos: number; onFim: () => vo
       </div>
       <img src={logo} alt="" className="size-96 animate-pulo" />
       <p className="text-card-heading">Tá pago!</p>
-      <p className="text-texto">+{pontos} pontos e o direito de reclamar da dor.</p>
+      <p className="px-24 text-texto">
+        {conta
+          ? `+${pontos} pontos e o direito de reclamar da dor.`
+          : `${pontos} pontos, mas hoje você já teve um treino que vale mais. Só o melhor do dia soma.`}
+      </p>
     </div>
   )
 }

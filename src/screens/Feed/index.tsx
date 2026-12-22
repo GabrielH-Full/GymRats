@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
-import { BotaoLink } from '../../components/Botao'
+import { useLocation } from 'react-router'
+import { Botao, BotaoLink } from '../../components/Botao'
 import { CartaoTreino } from '../../components/CartaoTreino'
-import { Janela } from '../../components/Janela'
+import { JanelasTreino, type JanelaTreino } from '../../components/treino/JanelasTreino'
 import { Vazio } from '../../components/Vazio'
 import { useDemo } from '../../state/DemoContext'
-import { Comentarios } from './Comentarios'
-import { Contestar } from './Contestar'
+import { useAcao } from '../../state/useAcao'
 
 export function Feed() {
   const demo = useDemo()
-  const [busca] = useSearchParams()
   const { state } = useLocation()
-  const [janela, setJanela] = useState<{ tipo: 'comentarios' | 'contestar'; treinoId: string } | null>(null)
-
-  // ?vazio mostra o estado vazio, para o grupo conseguir avaliar essa tela.
-  const treinos = busca.has('vazio') ? [] : demo.treinos
-  const treinoAberto = treinos.find((t) => t.id === janela?.treinoId)
-  const fechar = () => setJanela(null)
+  const { ocupado, rodar } = useAcao()
+  const [janela, setJanela] = useState<JanelaTreino | null>(null)
+  const treinos = demo.treinos.filter((t) => t.noFeed)
 
   const destino: string | undefined = state?.treinoId
   useEffect(() => {
@@ -29,8 +24,8 @@ export function Feed() {
       <h1 className="text-card-heading">Feed</h1>
 
       {treinos.length === 0 && (
-        <Vazio frase="Ninguém treinou ainda. O grupo se chama GymRats, não SofáRats.">
-          <BotaoLink to="/registrar">Começar treino</BotaoLink>
+        <Vazio frase="Nenhum treino no Feed. O grupo se chama GymRats, não SofáRats.">
+          <BotaoLink to="/registrar">{demo.pendente ? 'Voltar ao treino' : 'Começar treino'}</BotaoLink>
         </Vazio>
       )}
 
@@ -40,15 +35,16 @@ export function Feed() {
           treino={treino}
           onComentar={() => setJanela({ tipo: 'comentarios', treinoId: treino.id })}
           onContestar={() => setJanela({ tipo: 'contestar', treinoId: treino.id })}
+          onApagar={() => setJanela({ tipo: 'apagar', treinoId: treino.id })}
         />
       ))}
+      {demo.temMais && (
+        <Botao variante="secundario" disabled={ocupado} onClick={() => rodar(demo.carregarMais)}>
+          {ocupado ? 'Carregando...' : 'Ver mais antigos'}
+        </Botao>
+      )}
 
-      <Janela aberta={janela?.tipo === 'comentarios'} titulo="Comentários" onFechar={fechar}>
-        {treinoAberto && <Comentarios treino={treinoAberto} />}
-      </Janela>
-      <Janela aberta={janela?.tipo === 'contestar'} titulo="Contestar treino" onFechar={fechar}>
-        {treinoAberto && <Contestar treino={treinoAberto} onFechar={fechar} />}
-      </Janela>
+      <JanelasTreino janela={janela} onMudar={setJanela} />
     </main>
   )
 }

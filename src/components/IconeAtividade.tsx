@@ -1,7 +1,6 @@
 import { Dumbbell, Footprints, Goal, Swords, Waves, type LucideIcon } from 'lucide-react'
-import type { AtividadeId } from '../types'
 
-const icones: Record<AtividadeId, LucideIcon> = {
+const icones: Record<string, LucideIcon> = {
   academia: Dumbbell,
   corrida: Footprints,
   taekwondo: Swords,
@@ -9,8 +8,8 @@ const icones: Record<AtividadeId, LucideIcon> = {
   futebol: Goal,
 }
 
-export function IconeAtividade({ id }: { id: AtividadeId }) {
-  const Icone = icones[id]
+export function IconeAtividade({ id }: { id: string }) {
+  const Icone = icones[id] ?? Dumbbell
   return (
     <span
       className={`grid size-48 shrink-0 place-items-center rounded-pills border-4 bg-paper-white text-ink ${

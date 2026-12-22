@@ -1,15 +1,32 @@
 import { ChevronRight, Flame, Play } from 'lucide-react'
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
 import { AnelMeta } from '../../components/AnelMeta'
 import { BotaoLink } from '../../components/Botao'
+import { CampeaoSemana } from '../../components/CampeaoSemana'
 import { CartaoLink } from '../../components/Cartao'
 import { LinhaTreino } from '../../components/LinhaTreino'
+import { Vazio } from '../../components/Vazio'
+import { contar } from '../../lib/formato'
 import { useDemo } from '../../state/DemoContext'
 
+// Só na abertura do app: depois a pessoa pode andar pelas telas com o treino rodando.
+let jaRetomou = false
+
 export function Inicio() {
-  const { eu, resumo, rankings, treinos } = useDemo()
-  const { meta, desafio, semanasSeguidas } = resumo
-  const minha = rankings.semana.find((r) => r.pessoaId === eu.id)!
+  const { eu, metas, rankings, treinos, pendente } = useDemo()
+  const navigate = useNavigate()
+  const meta = metas[eu.id] ?? { feitos: 0, total: 3, semanasSeguidas: 0 }
+  const minha = rankings.semana.find((r) => r.pessoaId === eu.id)
   const faltam = meta.total - meta.feitos
+  const ultimos = treinos.filter((t) => t.noFeed).slice(0, 3)
+
+  const retomar = pendente !== null
+  useEffect(() => {
+    if (jaRetomou) return
+    jaRetomou = true
+    if (retomar) navigate('/registrar')
+  }, [retomar, navigate])
 
   return (
     <main className="pb-barra">
@@ -28,54 +45,44 @@ export function Inicio() {
         </div>
         <BotaoLink to="/registrar">
           <Play aria-hidden size={20} />
-          Começar treino
+          {!pendente ? 'Começar treino' : pendente.terminado ? 'Publicar treino pendente' : 'Voltar ao treino'}
         </BotaoLink>
       </header>
 
       <div className="flex flex-col gap-48 px-16 pt-32">
         <div className="flex flex-col gap-16">
-          <CartaoLink to="/ranking" className="flex items-center justify-between gap-16">
-            <span>
-              <span className="block text-card-heading">{minha.posicao}º lugar</span>
-              <span className="mt-8 block text-texto">{minha.pontos} pontos na semana</span>
-            </span>
-            <ChevronRight aria-hidden className="shrink-0" />
-          </CartaoLink>
+          <CampeaoSemana />
+          {minha && (
+            <CartaoLink to="/ranking" className="flex items-center justify-between gap-16">
+              <span>
+                <span className="block text-card-heading">{minha.posicao}º lugar</span>
+                <span className="mt-8 block text-texto">{contar(minha.pontos, 'ponto', 'pontos')} na semana</span>
+              </span>
+              <ChevronRight aria-hidden className="shrink-0" />
+            </CartaoLink>
+          )}
           <CartaoLink to={`/perfil/${eu.id}`} className="flex items-center gap-16">
             <Flame aria-hidden size={40} className="shrink-0 fill-signal-gold" />
             <span className="flex-1 text-texto">
-              <span className="block font-semibold">{semanasSeguidas} semanas seguidas</span>
-              Não vai quebrar agora, né?
+              <span className="block font-semibold">
+                {meta.semanasSeguidas > 0
+                  ? contar(meta.semanasSeguidas, 'semana seguida', 'semanas seguidas')
+                  : 'Sem sequência ainda'}
+              </span>
+              {meta.semanasSeguidas > 0 ? 'Não vai quebrar agora, né?' : `Treine ${meta.total} dias na semana.`}
             </span>
             <ChevronRight aria-hidden className="shrink-0" />
           </CartaoLink>
         </div>
 
         <section className="flex flex-col gap-16">
-          <h2 className="text-section-label">Desafio do mês</h2>
-          <CartaoLink to="/registrar" className="flex flex-col gap-16">
-            <span className="text-texto">
-              <span className="block font-semibold">{desafio.titulo}</span>
-              {desafio.descricao}
-            </span>
-            <span className="block h-8 overflow-hidden rounded-pills bg-paper-white">
-              <span
-                className="block h-full rounded-pills bg-recovery-green"
-                style={{ width: `${(desafio.feitos / desafio.total) * 100}%` }}
-              />
-            </span>
-            <span className="flex items-center justify-between text-apoio font-medium">
-              {desafio.feitos} de {desafio.total} treinos
-              <span className="flex items-center gap-4">
-                Treinar <ChevronRight aria-hidden size={20} />
-              </span>
-            </span>
-          </CartaoLink>
-        </section>
-
-        <section className="flex flex-col gap-16">
           <h2 className="text-section-label">Últimos treinos</h2>
-          {treinos.slice(0, 3).map((treino) => (
+          {ultimos.length === 0 && (
+            <Vazio frase="Ninguém treinou ainda. Alguém precisa começar.">
+              <BotaoLink to="/registrar">{pendente ? 'Voltar ao treino' : 'Começar treino'}</BotaoLink>
+            </Vazio>
+          )}
+          {ultimos.map((treino) => (
             <LinhaTreino key={treino.id} treino={treino} mostrarPessoa />
           ))}
         </section>

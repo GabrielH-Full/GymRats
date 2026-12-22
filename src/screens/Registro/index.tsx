@@ -1,34 +1,56 @@
-import { ChevronLeft, Play, Square, X } from 'lucide-react'
+import { ChevronLeft, Info, Play, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker, useLocation, useNavigate } from 'react-router'
 import { Botao } from '../../components/Botao'
 import { Cartao } from '../../components/Cartao'
 import { CartaoAtividade } from '../../components/CartaoAtividade'
-import { Cronometro } from '../../components/Cronometro'
+import { Carregando } from '../../components/Estados'
+import { FotoTreino } from '../../components/FotoTreino'
 import { IconeAtividade } from '../../components/IconeAtividade'
 import { Janela } from '../../components/Janela'
 import { MolduraFoto } from '../../components/MolduraFoto'
-import { useDemo } from '../../state/DemoContext'
-import type { AtividadeId } from '../../types'
+import { Vazio } from '../../components/Vazio'
+import { duracao } from '../../lib/formato'
+import { mensagemDeErro } from '../../lib/supabase'
+import { useDemo, useNomes } from '../../state/DemoContext'
+import { useSessao } from '../../state/SessaoContext'
+import { useAcao } from '../../state/useAcao'
+import type { MomentoFoto } from '../../types'
 import { Comemoracao } from './Comemoracao'
+import { EmAndamento } from './EmAndamento'
 
-const titulos = ['Vai treinar o quê?', 'Foto de antes', 'Tá valendo!', 'Foto de depois', 'Olha o estrago']
+interface Foto {
+  url: string
+  /** Presente enquanto a foto ainda não chegou ao Storage. */
+  porEnviar?: Blob
+}
+
 const botaoRedondo = 'grid size-44 place-items-center rounded-pills bg-cloud-card transition active:scale-95'
 
 export function Registro() {
-  const { atividades, treinoDeExemplo, publicar } = useDemo()
+  const { atividades, limites, pendente, iniciar, terminar, enviarFoto, fotosDoPendente, publicar, descartar } =
+    useDemo()
+  const { atividadeDe } = useNomes()
+  const { avisar } = useSessao()
+  const { ocupado, rodar } = useAcao()
   const navigate = useNavigate()
   const { key } = useLocation()
-  const [passo, setPasso] = useState(1)
-  const [atividadeId, setAtividadeId] = useState<AtividadeId | null>(null)
-  const [fotoInicio, setFotoInicio] = useState<string | null>(null)
-  const [fotoFim, setFotoFim] = useState<string | null>(null)
-  const [terminando, setTerminando] = useState(false)
-  const [publicado, setPublicado] = useState(false)
+
+  const [atividadeId, setAtividadeId] = useState<string | null>(null)
+  const [escolheu, setEscolheu] = useState(false)
+  const [fotos, setFotos] = useState<Partial<Record<MomentoFoto, Foto>>>({})
+  const [verResumo, setVerResumo] = useState(false)
+  const [busca, setBusca] = useState<'nao' | 'feita' | 'falhou'>('nao')
+  const [descartando, setDescartando] = useState(false)
+  const [publicado, setPublicado] = useState<{ pontos: number; conta: boolean } | null>(null)
   const tituloRef = useRef<HTMLHeadingElement>(null)
 
-  const atividade = atividades.find((a) => a.id === atividadeId)
-  const saida = useBlocker(atividadeId !== null && !publicado)
+  const atividade = pendente ? atividadeDe(pendente.atividadeId) : atividades.find((a) => a.id === atividadeId)
+  const passo = !pendente ? (escolheu ? 2 : 1) : !pendente.terminado ? 3 : fotos.inicio && fotos.fim && verResumo ? 5 : 4
+  const faltaInicio = passo === 4 && !fotos.inicio
+  const semPontos = pendente?.terminado && pendente.pontos === 0
+
+  const saida = useBlocker((pendente !== null || atividadeId !== null) && !publicado)
   const saindo = saida.state === 'blocked'
 
   useEffect(() => {
@@ -36,30 +58,106 @@ export function Registro() {
     if (passo > 1) tituloRef.current?.focus()
   }, [passo])
 
+  // Retomada: descobre quais fotos já tinham sido enviadas.
+  const pendenteId = pendente?.id
+  const temInicio = !!fotos.inicio
+  useEffect(() => {
+    if (!pendenteId || temInicio || busca !== 'nao') return
+    let ativo = true
+    fotosDoPendente().then(
+      ({ inicio, fim }) => {
+        if (!ativo) return
+        setFotos((f) => ({ inicio: inicio ? { url: inicio } : f.inicio, fim: fim ? { url: fim } : f.fim }))
+        setVerResumo(!!inicio && !!fim)
+        setBusca('feita')
+      },
+      () => ativo && setBusca('falhou'),
+    )
+    return () => {
+      ativo = false
+    }
+  }, [pendenteId, temInicio, busca, fotosDoPendente])
+
   const irParaFeed = useCallback(() => navigate('/feed', { replace: true }), [navigate])
+
+  // Treino de 0 ponto não tem comemoração.
+  useEffect(() => {
+    if (publicado?.pontos !== 0) return
+    avisar('Publicado. Dessa vez não valeu ponto.')
+    irParaFeed()
+  }, [publicado, avisar, irParaFeed])
 
   function sair() {
     if (key === 'default') navigate('/', { replace: true })
     else navigate(-1)
   }
 
-  function escolher(id: AtividadeId) {
-    // As fotos de exemplo são da atividade; trocar a atividade descarta a foto.
-    if (id !== atividadeId) setFotoInicio(null)
-    setAtividadeId(id)
+  function guardar(momento: MomentoFoto, blob: Blob) {
+    setFotos((f) => ({ ...f, [momento]: { url: URL.createObjectURL(blob), porEnviar: blob } }))
+  }
+
+  async function enviar(momento: MomentoFoto, blob: Blob) {
+    await enviarFoto(momento, blob)
+    // Se a pessoa trocou a foto durante o envio, a nova continua na fila.
+    setFotos((f) => (f[momento]?.porEnviar === blob ? { ...f, [momento]: { url: f[momento].url } } : f))
+  }
+
+  function tentarEnviar(momento: MomentoFoto, blob: Blob) {
+    enviar(momento, blob).catch((e) =>
+      avisar(`A foto não foi enviada. ${mensagemDeErro(e)} O app tenta de novo ao publicar.`, 'erro'),
+    )
+  }
+
+  function comecar() {
+    const foto = fotos.inicio?.porEnviar
+    if (!atividadeId || !foto) return
+    void rodar(async () => {
+      await iniciar(atividadeId)
+      tentarEnviar('inicio', foto)
+    })
   }
 
   function concluir() {
-    if (!atividade || !fotoInicio || !fotoFim || publicado) return
-    publicar({ atividadeId: atividade.id, fotoInicio, fotoFim, ...treinoDeExemplo })
-    setPublicado(true)
+    if (!pendente) return
+    void rodar(async () => {
+      for (const momento of ['inicio', 'fim'] as const) {
+        const blob = fotos[momento]?.porEnviar
+        if (blob) await enviar(momento, blob)
+      }
+      setPublicado(await publicar(pendente.id))
+    })
   }
+
+  async function jogarFora() {
+    if (!pendente || !(await rodar(() => descartar(pendente.id)))) return
+    avisar('Treino descartado.')
+    saida.proceed?.()
+  }
+
+  function fecharSaida() {
+    setDescartando(false)
+    saida.reset?.()
+  }
+
+  if (publicado) {
+    return publicado.pontos > 0 ? <Comemoracao {...publicado} onFim={irParaFeed} /> : <Carregando />
+  }
+
+  const titulo = faltaInicio
+    ? 'Faltou a foto de antes'
+    : ['Vai treinar o quê?', 'Foto de antes', 'Tá valendo!', 'Foto de depois', 'Olha o estrago'][passo - 1]
+  const buscando = passo === 4 && !temInicio && busca !== 'feita'
 
   return (
     <main className="flex min-h-dvh flex-col gap-24 px-16 pt-16 pb-24">
       <div className="grid grid-cols-[44px_1fr_44px] items-center">
-        {passo === 2 ? (
-          <button type="button" aria-label="Voltar à atividade" onClick={() => setPasso(1)} className={botaoRedondo}>
+        {passo === 2 || passo === 5 ? (
+          <button
+            type="button"
+            aria-label={passo === 2 ? 'Voltar à atividade' : 'Voltar à foto'}
+            onClick={() => (passo === 2 ? setEscolheu(false) : setVerResumo(false))}
+            className={botaoRedondo}
+          >
             <ChevronLeft aria-hidden />
           </button>
         ) : (
@@ -72,8 +170,15 @@ export function Registro() {
       </div>
 
       <h1 ref={tituloRef} tabIndex={-1} className="text-card-heading">
-        {titulos[passo - 1]}
+        {titulo}
       </h1>
+
+      {passo >= 4 && pendente?.noLimite && (
+        <p className="flex items-center gap-8 text-texto">
+          <Info aria-hidden className="shrink-0" />O tempo parou sozinho em {duracao(limites.minutosMaximo)}. Esqueceu
+          da gente?
+        </p>
+      )}
 
       {passo === 1 && (
         <>
@@ -83,11 +188,11 @@ export function Registro() {
                 key={a.id}
                 atividade={a}
                 selecionado={a.id === atividadeId}
-                onEscolher={() => escolher(a.id)}
+                onEscolher={() => setAtividadeId(a.id)}
               />
             ))}
           </div>
-          <Botao disabled={!atividade} onClick={() => setPasso(2)}>
+          <Botao disabled={!atividade} onClick={() => setEscolheu(true)}>
             Continuar
           </Botao>
         </>
@@ -97,68 +202,67 @@ export function Registro() {
         <>
           <div className="flex flex-1 flex-col justify-center">
             <MolduraFoto
-              atividade={atividade}
-              foto={fotoInicio}
-              primeira={0}
+              foto={fotos.inicio?.url}
               descricao={`Foto inicial: ${atividade.nome}`}
-              onFoto={setFotoInicio}
+              onFoto={(blob) => guardar('inicio', blob)}
             />
           </div>
-          <Botao disabled={!fotoInicio} onClick={() => setPasso(3)}>
+          <Botao disabled={!fotos.inicio || ocupado} onClick={comecar}>
             <Play aria-hidden size={20} />
-            Iniciar
+            {ocupado ? 'Iniciando...' : 'Iniciar'}
           </Botao>
         </>
       )}
 
-      {passo === 3 && atividade && (
-        <>
-          <div className="flex flex-1 flex-col justify-center">
-            <Cartao className="flex flex-col items-center gap-24 py-48!">
-              <IconeAtividade id={atividade.id} />
-              <p className="text-section-label">{atividade.nome}</p>
-              <Cronometro rodando={!terminando && !saindo} />
-              <p className="text-center text-texto">Larga o celular e vai treinar.</p>
-            </Cartao>
-          </div>
-          <Botao onClick={() => setTerminando(true)}>
-            <Square aria-hidden size={20} />
-            Terminar
-          </Botao>
-        </>
+      {passo === 3 && atividade && pendente && (
+        <EmAndamento
+          atividade={atividade}
+          inicio={pendente.inicioLocal}
+          limites={limites}
+          ocupado={ocupado}
+          onTerminar={() => rodar(() => terminar(pendente.id))}
+        />
       )}
 
-      {passo === 4 && atividade && (
+      {buscando && busca === 'nao' && <p className="text-texto">Procurando suas fotos...</p>}
+      {buscando && busca === 'falhou' && (
+        <Vazio frase="Não deu para buscar as fotos deste treino.">
+          <Botao onClick={() => setBusca('nao')}>Tentar de novo</Botao>
+        </Vazio>
+      )}
+
+      {passo === 4 && !buscando && atividade && (
         <>
           <div className="flex flex-1 flex-col justify-center">
             <MolduraFoto
-              atividade={atividade}
-              foto={fotoFim}
-              primeira={1}
-              descricao={`Foto final: ${atividade.nome}`}
-              onFoto={setFotoFim}
+              key={faltaInicio ? 'inicio' : 'fim'}
+              foto={faltaInicio ? undefined : fotos.fim?.url}
+              descricao={`Foto ${faltaInicio ? 'inicial' : 'final'}: ${atividade.nome}`}
+              onFoto={(blob) => {
+                const momento = faltaInicio ? 'inicio' : 'fim'
+                guardar(momento, blob)
+                tentarEnviar(momento, blob)
+              }}
             />
           </div>
-          <Botao disabled={!fotoFim} onClick={() => setPasso(5)}>
-            Concluir
-          </Botao>
+          {!faltaInicio && (
+            <Botao disabled={!fotos.fim} onClick={() => setVerResumo(true)}>
+              Concluir
+            </Botao>
+          )}
         </>
       )}
 
-      {passo === 5 && atividade && fotoInicio && fotoFim && (
+      {passo === 5 && atividade && pendente && (
         <>
           <div className="flex flex-1 flex-col gap-24">
             <div className="grid grid-cols-2 gap-16">
               {[
-                { nome: 'Antes', foto: fotoInicio },
-                { nome: 'Depois', foto: fotoFim },
+                { nome: 'Antes', foto: fotos.inicio },
+                { nome: 'Depois', foto: fotos.fim },
               ].map(({ nome, foto }) => (
                 <figure key={nome} className="flex flex-col gap-8">
-                  <img
-                    src={foto}
-                    alt={`${nome} do treino`}
-                    className="aspect-4/5 w-full rounded-images object-cover shadow-md"
-                  />
+                  <FotoTreino foto={foto?.url} descricao={`${nome} do treino`} />
                   <figcaption className="text-center text-apoio text-body-gray">{nome}</figcaption>
                 </figure>
               ))}
@@ -170,48 +274,69 @@ export function Registro() {
               </div>
               <div className="grid grid-cols-2 gap-16">
                 <p className="text-apoio">
-                  <span className="block text-card-heading">{treinoDeExemplo.duracao}</span>
+                  <span className="block text-card-heading">{duracao(pendente.duracaoMin)}</span>
                   de duração
                 </p>
                 <p className="text-apoio">
-                  <span className="block text-card-heading">{treinoDeExemplo.pontos}</span>
+                  <span className="block text-card-heading">{pendente.pontos}</span>
                   pontos
                 </p>
               </div>
+              {semPontos && (
+                <p className="flex gap-8 text-texto">
+                  <Info aria-hidden className="shrink-0" />
+                  {pendente.duracaoMin < limites.minutosBloco
+                    ? `Treino com menos de ${limites.minutosBloco} minutos vale 0.`
+                    : 'Esta atividade não está valendo pontos.'}
+                </p>
+              )}
             </Cartao>
           </div>
-          <Botao onClick={concluir}>Publicar</Botao>
+          <Botao disabled={ocupado} onClick={concluir}>
+            {ocupado ? 'Publicando...' : 'Publicar'}
+          </Botao>
         </>
       )}
 
-      <Janela aberta={terminando} titulo="Já acabou?" onFechar={() => setTerminando(false)}>
-        <p className="mb-24 text-texto">Depois de terminar, o cronômetro não volta. Aquela última série conta.</p>
+      <Janela
+        aberta={saindo}
+        titulo={descartando ? 'Jogar fora mesmo?' : pendente ? 'Vai sair?' : 'Vai arregar?'}
+        onFechar={fecharSaida}
+      >
+        <p className="mb-24 text-texto">
+          {descartando
+            ? 'O tempo e as fotos deste treino somem de vez.'
+            : !pendente
+              ? 'O treino ainda não começou. Se sair agora, você escolhe tudo de novo.'
+              : pendente.terminado
+                ? 'O treino fica salvo, esperando você publicar.'
+                : 'O tempo continua contando. É só voltar para terminar.'}
+        </p>
         <div className="flex flex-col gap-8">
-          <Botao
-            onClick={() => {
-              setTerminando(false)
-              setPasso(4)
-            }}
-          >
-            Terminar treino
-          </Botao>
-          <Botao variante="secundario" onClick={() => setTerminando(false)}>
-            Continuar treinando
-          </Botao>
+          {descartando ? (
+            <>
+              <Botao disabled={ocupado} onClick={jogarFora}>
+                Descartar treino
+              </Botao>
+              <Botao variante="secundario" onClick={() => setDescartando(false)}>
+                Voltar
+              </Botao>
+            </>
+          ) : (
+            <>
+              <Botao onClick={fecharSaida}>Ficar</Botao>
+              <Botao variante="secundario" onClick={() => saida.proceed?.()}>
+                {pendente ? 'Sair e voltar depois' : 'Sair'}
+              </Botao>
+              {pendente && (
+                <Botao variante="secundario" onClick={() => setDescartando(true)}>
+                  Descartar treino
+                </Botao>
+              )}
+            </>
+          )}
         </div>
       </Janela>
-
-      <Janela aberta={saindo} titulo="Vai arregar?" onFechar={() => saida.reset?.()}>
-        <p className="mb-24 text-texto">Se sair agora, este treino some e não vale nada.</p>
-        <div className="flex flex-col gap-8">
-          <Botao onClick={() => saida.reset?.()}>Ficar</Botao>
-          <Botao variante="secundario" onClick={() => saida.proceed?.()}>
-            Sair e perder o treino
-          </Botao>
-        </div>
-      </Janela>
-
-      {publicado && <Comemoracao pontos={treinoDeExemplo.pontos} onFim={irParaFeed} />}
     </main>
   )
 }

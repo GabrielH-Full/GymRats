@@ -27,7 +27,15 @@ if (!falhou) {
 
     const regras = await pedir('/rest/v1/regras?select=pontos', secreta)
     const linhas = regras.ok ? await regras.json() : []
-    conferir(linhas.length > 0, 'banco criado', `Resposta ${regras.status}. Rode o arquivo de supabase/migrations no SQL Editor.`)
+    conferir(linhas.length > 0, 'banco criado', `Resposta ${regras.status}. Rode supabase/migrations/20261222000000_inicial.sql no SQL Editor.`)
+
+    const novas = await pedir('/rest/v1/regras?select=modalidade,pontos', secreta)
+    const pontos = novas.ok ? Object.fromEntries((await novas.json()).map((r) => [r.modalidade, r.pontos])) : {}
+    conferir(
+      ['musculacao', 'corrida', 'extra'].every((m) => m in pontos),
+      `regras novas (${Object.entries(pontos).map(([m, p]) => `${m} ${p}`).join(', ') || 'faltando'})`,
+      'Rode supabase/migrations/20261222010000_regras_v2.sql no SQL Editor.',
+    )
 
     const semLogin = await pedir('/rest/v1/atividades?select=id', publica)
     conferir(

@@ -1,12 +1,16 @@
 import { Flag, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { BotaoLink } from '../../components/Botao'
 import { Cartao } from '../../components/Cartao'
 import { FotoPessoa } from '../../components/FotoPessoa'
+import { FotoTreino } from '../../components/FotoTreino'
 import { IconeAtividade } from '../../components/IconeAtividade'
 import { Vazio } from '../../components/Vazio'
 import { Voltar } from '../../components/Voltar'
-import { useDemo } from '../../state/DemoContext'
+import { contar, duracao, situacaoDaVotacao, tempoRestante } from '../../lib/formato'
+import { useDemo, useNomes } from '../../state/DemoContext'
+import { useAcao } from '../../state/useAcao'
 import type { Voto } from '../../types'
 
 const opcoes: { id: Voto; nome: string; Icone: typeof ThumbsUp }[] = [
@@ -16,9 +20,18 @@ const opcoes: { id: Voto; nome: string; Icone: typeof ThumbsUp }[] = [
 
 export function Votacao() {
   const { id } = useParams()
-  const { eu, treinos, pessoas, atividades, votar } = useDemo()
+  const { eu, treinos, votar } = useDemo()
+  const { pessoaDe, atividadeDe } = useNomes()
+  const { ocupado, rodar } = useAcao()
+  const [, redesenhar] = useState(0)
   const treino = treinos.find((t) => t.id === id)
   const contestacao = treino?.contestacao
+
+  // O prazo anda mesmo sem nenhum aviso do banco.
+  useEffect(() => {
+    const timer = setInterval(() => redesenhar((n) => n + 1), 15000)
+    return () => clearInterval(timer)
+  }, [])
 
   if (!treino || !contestacao) {
     return (
@@ -32,31 +45,47 @@ export function Votacao() {
     )
   }
 
-  const pessoa = pessoas.find((p) => p.id === treino.pessoaId)!
-  const autor = pessoas.find((p) => p.id === contestacao.pessoaId)!
-  const atividade = atividades.find((a) => a.id === treino.atividadeId)!
+  const pessoa = pessoaDe(treino.pessoaId)
+  const autor = pessoaDe(contestacao.pessoaId)
+  const atividade = atividadeDe(treino.atividadeId)
   const votos = Object.entries(contestacao.votos)
   const meuVoto = contestacao.votos[eu.id]
+  const situacao = situacaoDaVotacao(contestacao)
+  const souDono = treino.pessoaId === eu.id
 
   return (
     <main className="flex flex-col gap-24 px-16 pt-16 pb-barra">
       <Voltar padrao="/feed" />
-      <h1 className="text-card-heading">Vale ou não vale?</h1>
+      <h1 className="text-card-heading">
+        {{ aberta: 'Vale ou não vale?', vale: 'Valeu!', anulado: 'Não valeu.' }[situacao]}
+      </h1>
+      <p className="text-texto">
+        {
+          {
+            aberta: `Termina em ${tempoRestante(contestacao.encerraEm)}. Sem maioria até lá, o treino vale.`,
+            vale:
+              contestacao.resultado === 'mantido'
+                ? 'O grupo decidiu que o treino vale.'
+                : 'O prazo acabou sem maioria, então o treino vale.',
+            anulado: 'O grupo anulou o treino, e ele perdeu os pontos.',
+          }[situacao]
+        }
+      </p>
 
       <div className="flex items-center gap-16">
         <FotoPessoa pessoa={pessoa} />
         <p className="min-w-0 flex-1 text-texto font-semibold">
           <span className="block truncate">{pessoa.nome}</span>
           <span className="block text-apoio font-regular text-body-gray">
-            {atividade.nome}, {treino.duracao}, {treino.pontos} pts
+            {atividade.nome}, {duracao(treino.duracaoMin)}, {contar(treino.pontos, 'ponto', 'pontos')}
           </span>
         </p>
         <IconeAtividade id={atividade.id} />
       </div>
 
       <div className="grid grid-cols-2 gap-16">
-        <img src={treino.fotoInicio} alt="Foto inicial" className="aspect-4/5 rounded-images object-cover shadow-md" />
-        <img src={treino.fotoFim} alt="Foto final" className="aspect-4/5 rounded-images object-cover shadow-md" />
+        <FotoTreino foto={treino.fotoInicio} descricao="Foto inicial" />
+        <FotoTreino foto={treino.fotoFim} descricao="Foto final" />
       </div>
 
       <Cartao className="flex gap-16">
@@ -68,7 +97,12 @@ export function Votacao() {
         </p>
       </Cartao>
 
-      <div role="group" aria-label="Seu voto" className="grid grid-cols-2 gap-16">
+      {situacao === 'aberta' && souDono && <p className="text-texto">O treino é seu, então você só assiste.</p>}
+      <div
+        role="group"
+        aria-label="Seu voto"
+        className={situacao === 'aberta' && !souDono ? 'grid grid-cols-2 gap-16' : 'hidden'}
+      >
         {opcoes.map(({ id: voto, nome, Icone }) => {
           const escolhido = meuVoto === voto
           return (
@@ -76,7 +110,8 @@ export function Votacao() {
               key={voto}
               type="button"
               aria-pressed={escolhido}
-              onClick={() => votar(treino.id, voto)}
+              disabled={ocupado}
+              onClick={() => rodar(() => votar(treino.id, contestacao.id, voto))}
               className={`flex flex-col items-center gap-8 rounded-cards p-16 text-texto font-medium transition active:scale-95 ${
                 escolhido ? 'bg-charcoal text-cloud-card' : 'bg-cloud-card'
               }`}
@@ -91,7 +126,7 @@ export function Votacao() {
 
       <section className="mt-24 flex flex-col gap-16">
         <h2 className="text-section-label">Votos</h2>
-        {votos.length === 0 && <p className="text-texto">Ninguém votou ainda. Puxa a fila.</p>}
+        {votos.length === 0 && <p className="text-texto">{situacao === 'aberta' ? 'Ninguém votou ainda. Puxa a fila.' : 'Ninguém votou.'}</p>}
         {opcoes.map(({ id: voto, nome, Icone }) => {
           const quem = votos.filter(([, v]) => v === voto)
           if (quem.length === 0) return null
@@ -103,7 +138,7 @@ export function Votacao() {
                   {nome}: {quem.length}
                 </span>
                 <span className="text-apoio">
-                  {quem.map(([p]) => (p === eu.id ? 'você' : pessoas.find((x) => x.id === p)!.nome)).join(', ')}
+                  {quem.map(([p]) => (p === eu.id ? 'você' : pessoaDe(p).nome)).join(', ')}
                 </span>
               </p>
             </Cartao>

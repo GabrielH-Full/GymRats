@@ -1,6 +1,7 @@
 import { createHashRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
 import { Aviso } from './components/Aviso'
 import { BarraInferior } from './components/BarraInferior'
+import { Carregando } from './components/Estados'
 import { Entrada } from './screens/Entrada'
 import { Feed } from './screens/Feed'
 import { Inicio } from './screens/Inicio'
@@ -8,6 +9,8 @@ import { Perfil } from './screens/Perfil'
 import { Ranking } from './screens/Ranking'
 import { Registro } from './screens/Registro'
 import { Votacao } from './screens/Votacao'
+import { DemoProvider } from './state/DemoContext'
+import { useSessao } from './state/SessaoContext'
 
 function App() {
   return (
@@ -16,6 +19,18 @@ function App() {
       <Outlet />
       <ScrollRestoration />
     </div>
+  )
+}
+
+/** Sem sessão, nenhuma tela abre. Os dados e o tempo real vivem aqui dentro. */
+function Protegida() {
+  const { sessao } = useSessao()
+  if (sessao === undefined) return <Carregando />
+  if (sessao === null) return <Navigate to="/entrar" replace />
+  return (
+    <DemoProvider key={sessao.user.id} euId={sessao.user.id}>
+      <Outlet />
+    </DemoProvider>
   )
 }
 
@@ -36,15 +51,20 @@ export const criarRotas = () =>
       element: <App />,
       children: [
         { path: '/entrar', element: <Entrada /> },
-        { path: '/registrar', element: <Registro /> },
         {
-          element: <ComBarra />,
+          element: <Protegida />,
           children: [
-            { path: '/', element: <Inicio /> },
-            { path: '/ranking', element: <Ranking /> },
-            { path: '/feed', element: <Feed /> },
-            { path: '/treino/:id/votacao', element: <Votacao /> },
-            { path: '/perfil/:id', element: <Perfil /> },
+            { path: '/registrar', element: <Registro /> },
+            {
+              element: <ComBarra />,
+              children: [
+                { path: '/', element: <Inicio /> },
+                { path: '/ranking', element: <Ranking /> },
+                { path: '/feed', element: <Feed /> },
+                { path: '/treino/:id/votacao', element: <Votacao /> },
+                { path: '/perfil/:id', element: <Perfil /> },
+              ],
+            },
           ],
         },
         { path: '*', element: <Navigate to="/" replace /> },

@@ -1,8 +1,8 @@
 import { CircleAlert, CircleCheck } from 'lucide-react'
-import { useDemo } from '../state/DemoContext'
+import { useSessao } from '../state/SessaoContext'
 
 export function Aviso() {
-  const { aviso } = useDemo()
+  const { aviso } = useSessao()
   return (
     <div
       role="status"

@@ -1,10 +1,6 @@
-export type AtividadeId = 'academia' | 'corrida' | 'taekwondo' | 'natacao' | 'futebol'
-
 export interface Atividade {
-  id: AtividadeId
+  id: string
   nome: string
-  /** Imagens que fazem o papel da câmera no protótipo. */
-  fotos: string[]
 }
 
 export interface Pessoa {
@@ -12,7 +8,6 @@ export interface Pessoa {
   nome: string
   usuario: string
   foto: string
-  medalhas: string[]
 }
 
 export interface Comentario {
@@ -24,25 +19,46 @@ export interface Comentario {
 export type Voto = 'vale' | 'nao-vale'
 
 export interface Contestacao {
+  id: string
   pessoaId: string
   motivo: string
   texto: string
+  encerraEm: string
+  /** Vazio enquanto não houve maioria. Passado o prazo, o treino vale. */
+  resultado: 'mantido' | 'anulado' | null
   votos: Record<string, Voto>
 }
 
+/** Treino publicado, visível para o grupo. */
 export interface Treino {
   id: string
   pessoaId: string
-  atividadeId: AtividadeId
-  quando: string
-  duracao: string
+  atividadeId: string
+  fim: string
+  duracaoMin: number
   pontos: number
-  fotoInicio: string
-  fotoFim: string
+  /** Falso quando a pessoa teve um treino melhor no mesmo dia. */
+  conta: boolean
+  noFeed: boolean
+  /** Links assinados; vazios até o Storage responder. */
+  fotoInicio?: string
+  fotoFim?: string
   reacoes: number
   reagi: boolean
   comentarios: Comentario[]
   contestacao?: Contestacao
+}
+
+/** Treino da própria pessoa que ainda não foi publicado. */
+export interface TreinoPendente {
+  id: string
+  atividadeId: string
+  /** Início no relógio deste aparelho, em milissegundos. */
+  inicioLocal: number
+  terminado: boolean
+  duracaoMin: number
+  pontos: number
+  noLimite: boolean
 }
 
 export type Periodo = 'semana' | 'mes' | 'ano'
@@ -53,16 +69,20 @@ export interface PosicaoRanking {
   pontos: number
 }
 
-export interface Medalha {
-  id: string
-  nome: string
-  descricao: string
-  comoGanhar: string
-  cor: 'ouro' | 'lilas'
+export interface Meta {
+  feitos: number
+  total: number
+  semanasSeguidas: number
 }
 
-export interface Resumo {
-  meta: { feitos: number; total: number }
-  semanasSeguidas: number
-  desafio: { titulo: string; descricao: string; feitos: number; total: number }
+export interface Campeao {
+  pessoaId: string
+  pontos: number
 }
+
+export interface Limites {
+  minutosBloco: number
+  minutosMaximo: number
+}
+
+export type MomentoFoto = 'inicio' | 'fim'

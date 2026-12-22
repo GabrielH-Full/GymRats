@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Abas } from '../../components/Abas'
+import { CampeaoSemana } from '../../components/CampeaoSemana'
 import { FotoPessoa } from '../../components/FotoPessoa'
 import { LinhaRanking } from '../../components/LinhaRanking'
-import { useDemo } from '../../state/DemoContext'
+import { useDemo, useNomes } from '../../state/DemoContext'
 import type { Periodo } from '../../types'
 
 const periodos: { id: Periodo; nome: string }[] = [
@@ -13,21 +14,22 @@ const periodos: { id: Periodo; nome: string }[] = [
 ]
 
 // Ordem visual do pódio: 2º, 1º, 3º.
-const degraus = [
-  { lugar: 1, altura: 'h-96' },
-  { lugar: 0, altura: 'h-160' },
-  { lugar: 2, altura: 'h-80' },
-]
+const degraus = [1, 0, 2]
+// Pela posição, e não pelo degrau: empatados ficam na mesma altura.
+const alturas: Record<number, string> = { 1: 'h-160', 2: 'h-96', 3: 'h-80' }
 
 export function Ranking() {
-  const { eu, pessoas, rankings } = useDemo()
+  const { eu, rankings } = useDemo()
+  const { pessoaDe } = useNomes()
   const [periodo, setPeriodo] = useState<Periodo>('semana')
   const lista = rankings[periodo]
-  const pessoaDe = (id: string) => pessoas.find((p) => p.id === id)!
+  // Só sobe quem pontuou: pode haver menos de 3 pessoas, ou nenhuma.
+  const podio = degraus.filter((lugar) => lista[lugar]?.pontos > 0)
 
   return (
     <main className="flex flex-col gap-32 px-16 pt-48 pb-barra">
       <h1 className="text-card-heading">Ranking</h1>
+      <CampeaoSemana />
       <Abas nome="Período" opcoes={periodos} ativa={periodo} painelId="lista-ranking" onTrocar={setPeriodo} />
 
       <div
@@ -37,8 +39,9 @@ export function Ranking() {
         key={periodo}
         className="flex animate-entrar flex-col gap-32"
       >
-        <div className="grid grid-cols-3 items-end gap-8">
-          {degraus.map(({ lugar, altura }) => {
+        {podio.length === 0 && <p className="text-texto">Ninguém pontuou ainda. O primeiro treino já lidera.</p>}
+        <div className={`flex items-end justify-center gap-8 ${podio.length === 0 ? 'hidden' : ''}`}>
+          {podio.map((lugar) => {
             const item = lista[lugar]
             const pessoa = pessoaDe(item.pessoaId)
             return (
@@ -46,12 +49,12 @@ export function Ranking() {
                 key={pessoa.id}
                 to={`/perfil/${pessoa.id}`}
                 aria-label={`${item.posicao}º lugar: ${pessoa.nome}, ${item.pontos} pontos`}
-                className="flex min-w-0 flex-col items-center gap-8 rounded-images transition active:scale-95"
+                className="flex w-1/3 min-w-0 flex-col items-center gap-8 rounded-images transition active:scale-95"
               >
                 <FotoPessoa pessoa={pessoa} tamanho="m" />
                 <span className="max-w-full truncate text-apoio font-medium">{pessoa.nome}</span>
                 <span
-                  className={`${altura} flex w-full flex-col items-center justify-center rounded-t-images bg-cloud-card`}
+                  className={`${alturas[item.posicao]} flex w-full flex-col items-center justify-center rounded-t-images bg-cloud-card`}
                 >
                   <span className="text-card-heading">{item.posicao}º</span>
                   <span className="text-apoio">{item.pontos.toLocaleString('pt-BR')} pts</span>
