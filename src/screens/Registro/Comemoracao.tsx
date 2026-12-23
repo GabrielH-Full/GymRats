@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import logo from '../../assets/logo.svg'
+import logo from '../../assets/logo.png'
 
 const cores = ['bg-signal-gold', 'bg-coral-signal', 'bg-recovery-green', 'bg-metric-blue', 'bg-sleep-lilac']
 const confetes = Array.from({ length: 30 }, (_, i) => ({
@@ -24,7 +24,7 @@ export function Comemoracao({ pontos, conta, onFim }: { pontos: number; conta: b
           <span key={i} style={style} className={`absolute top-0 h-16 w-8 animate-confete ${cor}`} />
         ))}
       </div>
-      <img src={logo} alt="" className="size-96 animate-pulo" />
+      <img src={logo} alt="" className="size-96 rounded-cards animate-pulo" />
       <p className="text-card-heading">Tá pago!</p>
       <p className="px-24 text-texto">
         {conta

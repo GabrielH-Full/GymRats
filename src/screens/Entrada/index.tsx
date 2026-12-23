@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { Navigate } from 'react-router'
-import logo from '../../assets/logo.svg'
+import logo from '../../assets/logo.png'
 import { Botao } from '../../components/Botao'
 import { Campo } from '../../components/Campo'
 import { Carregando } from '../../components/Estados'
@@ -26,9 +26,9 @@ export function Entrada() {
   return (
     <main className="flex min-h-dvh flex-col justify-center gap-48 bg-hero-sky px-24 py-48">
       <div className="flex flex-col items-center gap-16 text-center">
-        <img src={logo} alt="" className="size-96" />
+        <img src={logo} alt="" className="size-96 rounded-cards" />
         <h1 className="text-card-heading">GymRats</h1>
-        <p className="text-texto">Treino entre amigos. Migué vai a votação.</p>
+        <p className="text-texto">Levanta e vai treinar!</p>
       </div>
       <form onSubmit={enviar} noValidate className="flex flex-col gap-16">
         <Campo rotulo="Usuário" sobre="ceu" name="usuario" autoComplete="username" autoCapitalize="none" />
