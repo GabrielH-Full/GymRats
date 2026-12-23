@@ -2,6 +2,7 @@ import { ChevronLeft, Info, Play, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker, useLocation, useNavigate } from 'react-router'
 import { Botao } from '../../components/Botao'
+import { Campo } from '../../components/Campo'
 import { Cartao } from '../../components/Cartao'
 import { CartaoAtividade } from '../../components/CartaoAtividade'
 import { Carregando } from '../../components/Estados'
@@ -25,6 +26,9 @@ interface Foto {
   porEnviar?: Blob
 }
 
+/** Atividade em que a pessoa escreve o nome do esporte. */
+const EXTRA = 'extra'
+
 const botaoRedondo = 'grid size-44 place-items-center rounded-pills bg-cloud-card transition active:scale-95'
 
 export function Registro() {
@@ -37,6 +41,7 @@ export function Registro() {
   const { key } = useLocation()
 
   const [atividadeId, setAtividadeId] = useState<string | null>(null)
+  const [esporte, setEsporte] = useState('')
   const [escolheu, setEscolheu] = useState(false)
   const [fotos, setFotos] = useState<Partial<Record<MomentoFoto, Foto>>>({})
   const [verResumo, setVerResumo] = useState(false)
@@ -45,7 +50,13 @@ export function Registro() {
   const [publicado, setPublicado] = useState<{ pontos: number; conta: boolean } | null>(null)
   const tituloRef = useRef<HTMLHeadingElement>(null)
 
-  const atividade = pendente ? atividadeDe(pendente.atividadeId) : atividades.find((a) => a.id === atividadeId)
+  const nomeEsporte = atividadeId === EXTRA ? esporte.trim() : ''
+  const atividade = pendente
+    ? atividadeDe(pendente)
+    : atividadeId
+      ? atividadeDe({ atividadeId, esporte: nomeEsporte })
+      : undefined
+  const podeContinuar = !!atividadeId && (atividadeId !== EXTRA || !!nomeEsporte)
   const passo = !pendente ? (escolheu ? 2 : 1) : !pendente.terminado ? 3 : fotos.inicio && fotos.fim && verResumo ? 5 : 4
   const faltaInicio = passo === 4 && !fotos.inicio
   const semPontos = pendente?.terminado && pendente.pontos === 0
@@ -112,7 +123,7 @@ export function Registro() {
     const foto = fotos.inicio?.porEnviar
     if (!atividadeId || !foto) return
     void rodar(async () => {
-      await iniciar(atividadeId)
+      await iniciar(atividadeId, nomeEsporte)
       tentarEnviar('inicio', foto)
     })
   }
@@ -181,9 +192,15 @@ export function Registro() {
       )}
 
       {passo === 1 && (
-        <>
+        <form
+          className="flex flex-1 flex-col gap-24"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (podeContinuar) setEscolheu(true)
+          }}
+        >
           <div className="flex flex-1 flex-col gap-8">
-            {atividades.map((a) => (
+            {atividades.filter((a) => a.ativa !== false).map((a) => (
               <CartaoAtividade
                 key={a.id}
                 atividade={a}
@@ -191,11 +208,26 @@ export function Registro() {
                 onEscolher={() => setAtividadeId(a.id)}
               />
             ))}
+            {atividadeId === EXTRA && (
+              <div className="mt-8 animate-entrar">
+                <Campo
+                  rotulo="Nome do esporte"
+                  placeholder="Ex.: vôlei"
+                  value={esporte}
+                  onChange={(e) => setEsporte(e.target.value)}
+                  maxLength={30}
+                  autoComplete="off"
+                  enterKeyHint="next"
+                  autoFocus
+                  required
+                />
+              </div>
+            )}
           </div>
-          <Botao disabled={!atividade} onClick={() => setEscolheu(true)}>
+          <Botao type="submit" disabled={!podeContinuar}>
             Continuar
           </Botao>
-        </>
+        </form>
       )}
 
       {passo === 2 && atividade && (
@@ -270,7 +302,7 @@ export function Registro() {
             <Cartao className="flex flex-col gap-16">
               <div className="flex items-center gap-16">
                 <IconeAtividade id={atividade.id} />
-                <p className="text-texto font-medium">{atividade.nome}</p>
+                <p className="min-w-0 text-texto font-medium wrap-anywhere">{atividade.nome}</p>
               </div>
               <div className="grid grid-cols-2 gap-16">
                 <p className="text-apoio">

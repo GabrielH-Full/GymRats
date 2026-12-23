@@ -50,7 +50,6 @@ function useDados(euId: string) {
   const [semGrupo, setSemGrupo] = useState(false)
   const [links, setLinks] = useState<Links>({})
 
-  // Espelho para as ações e o tempo real lerem o estado atual sem se recriarem.
   const atual = useRef<Dados | null>(null)
   atual.current = dados
   const limite = useRef(PAGINA)
@@ -272,8 +271,10 @@ function useDados(euId: string) {
         await carregar()
       },
 
-      iniciar: async (atividadeId: string) => {
-        const linha = conferir(await supabase.rpc('iniciar_treino', { p_atividade: atividadeId })) as LinhaTreino
+      iniciar: async (atividadeId: string, esporte?: string) => {
+        const linha = conferir(
+          await supabase.rpc('iniciar_treino', { p_atividade: atividadeId, ...(esporte && { p_esporte: esporte }) }),
+        ) as LinhaTreino
         guardarAjuste(linha)
         // Também no espelho: o envio da foto vem logo em seguida.
         if (atual.current) atual.current = { ...atual.current, pendente: linha }
@@ -328,9 +329,9 @@ function useDados(euId: string) {
           treinos: d.treinos.map((t) =>
             t.id === id
               ? {
-                  ...t,
-                  reacoes: reagi ? t.reacoes.filter((r) => r.pessoa_id !== euId) : [...t.reacoes, { pessoa_id: euId }],
-                }
+                ...t,
+                reacoes: reagi ? t.reacoes.filter((r) => r.pessoa_id !== euId) : [...t.reacoes, { pessoa_id: euId }],
+              }
               : t,
           ),
         }))
@@ -339,7 +340,7 @@ function useDados(euId: string) {
           : await supabase.from('reacoes').insert({ treino_id: id })
         // 23505: a reação já estava lá, por exemplo de outro aparelho.
         if (error && error.code !== '23505') {
-          await recarregarTreino(id).catch(() => {})
+          await recarregarTreino(id).catch(() => { })
           throw error
         }
       },
@@ -349,7 +350,7 @@ function useDados(euId: string) {
       },
       contestar: async (id: string, motivo: string, texto: string) => {
         const { error } = await supabase.from('contestacoes').insert({ treino_id: id, motivo, texto })
-        await recarregarTreino(id).catch(() => {})
+        await recarregarTreino(id).catch(() => { })
         if (error?.code === '23505') throw { code: 'P0001', message: 'Alguém já contestou este treino.' }
         if (error) throw error
       },
@@ -357,7 +358,7 @@ function useDados(euId: string) {
         const { error } = await supabase
           .from('votos')
           .upsert({ contestacao_id: contestacaoId, voto }, { onConflict: 'contestacao_id,pessoa_id' })
-        await recarregarTreino(treinoId).catch(() => {})
+        await recarregarTreino(treinoId).catch(() => { })
         // 42501: a permissão recusou, porque o prazo passou ou já houve maioria.
         if (error?.code === '42501') throw { code: 'P0001', message: 'A votação já terminou.' }
         if (error) throw error
@@ -420,6 +421,10 @@ export function useNomes() {
   return {
     pessoaDe: (id: string): Pessoa =>
       pessoas.find((p) => p.id === id) ?? { id, nome: 'Alguém', usuario: '', foto: '' },
-    atividadeDe: (id: string): Atividade => atividades.find((a) => a.id === id) ?? { id, nome: id },
+    /** No Extra, o nome é o esporte que a pessoa digitou. */
+    atividadeDe: ({ atividadeId: id, esporte }: { atividadeId: string; esporte: string | null }): Atividade => {
+      const atividade = atividades.find((a) => a.id === id) ?? { id, nome: id }
+      return esporte ? { ...atividade, nome: esporte } : atividade
+    },
   }
 }

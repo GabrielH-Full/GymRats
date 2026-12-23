@@ -15,6 +15,7 @@ import { useSessao } from '../../state/SessaoContext'
 import { useAcao } from '../../state/useAcao'
 import type { Pessoa } from '../../types'
 import { EditarPerfil } from './EditarPerfil'
+import { Medalhas } from './Medalhas'
 
 export function Perfil() {
   const { id } = useParams()
@@ -77,6 +78,8 @@ function PerfilDe({ pessoa }: { pessoa: Pessoa }) {
           )}
         </Cartao>
       </div>
+
+      <Medalhas pessoaId={pessoa.id} />
 
       <section className="flex flex-col gap-16">
         <h2 className="text-section-label">Histórico</h2>

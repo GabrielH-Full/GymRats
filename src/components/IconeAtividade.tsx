@@ -1,8 +1,10 @@
-import { Dumbbell, Footprints, Goal, Swords, Waves, type LucideIcon } from 'lucide-react'
+import { Dumbbell, Flame, Footprints, Goal, Swords, Waves, type LucideIcon } from 'lucide-react'
 
 const icones: Record<string, LucideIcon> = {
   academia: Dumbbell,
   corrida: Footprints,
+  extra: Flame,
+  // Fora da escolha, mas ainda aparecem nos treinos antigos.
   taekwondo: Swords,
   natacao: Waves,
   futebol: Goal,

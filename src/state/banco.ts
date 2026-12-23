@@ -29,6 +29,7 @@ export interface LinhaTreino {
   grupo_id: string
   pessoa_id: string
   atividade_id: string
+  esporte: string | null
   inicio: string
   fim: string | null
   duracao_min: number | null
@@ -94,7 +95,7 @@ export async function lerGrupo() {
 }
 
 export async function lerAtividades() {
-  return conferir(await supabase.from('atividades').select('id, nome').order('ordem')) as Atividade[]
+  return conferir(await supabase.from('atividades').select('*').order('ordem')) as Atividade[]
 }
 
 const ratos = [gabriel, bia, caio, coroa, duda, faixa, leo, nina, oculos]
@@ -165,6 +166,12 @@ export async function lerPontuacao(desde: string | undefined): Promise<Pontuacao
   }
 }
 
+/** Códigos das medalhas que a pessoa já conquistou. */
+export async function lerMedalhas(pessoaId: string) {
+  const linhas = conferir(await supabase.from('medalhas').select('medalha').eq('pessoa_id', pessoaId)) ?? []
+  return new Set(linhas.map((l) => l.medalha as string))
+}
+
 export type Links = Record<string, string>
 
 export async function assinar(caminhos: string[]): Promise<Links> {
@@ -186,6 +193,7 @@ export function paraTreino(linha: LinhaTreinoCompleta, euId: string, conta: bool
     id: linha.id,
     pessoaId: linha.pessoa_id,
     atividadeId: linha.atividade_id,
+    esporte: linha.esporte,
     fim: linha.fim!,
     duracaoMin: linha.duracao_min ?? 0,
     pontos: anulado ? 0 : (linha.pontos_calculados ?? 0),
@@ -233,6 +241,7 @@ export function paraPendente(linha: LinhaTreino): TreinoPendente {
   return {
     id: linha.id,
     atividadeId: linha.atividade_id,
+    esporte: linha.esporte,
     inicioLocal: Date.parse(linha.inicio) + lerAjuste(linha.id),
     terminado: linha.fim !== null,
     duracaoMin: linha.duracao_min ?? 0,

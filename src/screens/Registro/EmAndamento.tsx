@@ -25,7 +25,7 @@ export function EmAndamento({ atividade, inicio, limites, ocupado, onTerminar }:
       <div className="flex flex-1 flex-col justify-center">
         <Cartao className="flex flex-col items-center gap-24 py-48!">
           <IconeAtividade id={atividade.id} />
-          <p className="text-section-label">{atividade.nome}</p>
+          <p className="max-w-full text-center text-section-label wrap-anywhere">{atividade.nome}</p>
           <Cronometro segundos={segundos} parado={segundos >= limites.minutosMaximo * 60} />
           <p className="text-center text-texto">Larga o celular e vai treinar.</p>
         </Cartao>
@@ -38,7 +38,7 @@ export function EmAndamento({ atividade, inicio, limites, ocupado, onTerminar }:
       <Janela aberta={confirmando} titulo="Já acabou?" onFechar={() => setConfirmando(false)}>
         <p className="mb-24 text-texto">
           {faltam > 0
-            ? `${faltam === 1 ? 'Falta' : 'Faltam'} ${faltam} min. Se parar agora, vale 0.`
+            ? `${faltam === 1 ? 'Falta' : 'Faltam'} ${faltam} min. Se parar agora, vale 0 pontos.`
             : 'Depois de terminar, o cronômetro não volta. Aquela última série conta.'}
         </p>
         <div className="flex flex-col gap-8">

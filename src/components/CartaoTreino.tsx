@@ -29,7 +29,7 @@ export function CartaoTreino({ treino, onComentar, onContestar, onApagar }: Prop
   const { pessoaDe, atividadeDe } = useNomes()
   const { rodar } = useAcao()
   const pessoa = pessoaDe(treino.pessoaId)
-  const atividade = atividadeDe(treino.atividadeId)
+  const atividade = atividadeDe(treino)
   const meu = pessoa.id === eu.id
   const votacao = treino.contestacao && situacaoDaVotacao(treino.contestacao)
   const motivo = motivoSemPontos(treino)
@@ -49,7 +49,7 @@ export function CartaoTreino({ treino, onComentar, onContestar, onApagar }: Prop
 
       <div className="flex items-center gap-16">
         <IconeAtividade id={atividade.id} />
-        <p className="min-w-0 flex-1 text-texto font-medium">
+        <p className="min-w-0 flex-1 text-texto font-medium wrap-anywhere">
           {atividade.nome}
           <span className="block text-apoio font-regular">{duracao(treino.duracaoMin)}</span>
         </p>

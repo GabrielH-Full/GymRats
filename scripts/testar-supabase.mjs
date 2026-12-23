@@ -37,6 +37,21 @@ if (!falhou) {
       'Rode supabase/migrations/20261222010000_regras_v2.sql no SQL Editor.',
     )
 
+    const extra = await pedir('/rest/v1/atividades?select=id,ativa&id=eq.extra', secreta)
+    conferir(
+      extra.ok && (await extra.json()).length === 1,
+      'esporte Extra criado',
+      'Rode supabase/migrations/20261222020000_esporte_extra.sql no SQL Editor.',
+    )
+
+    const medalhas = await pedir('/rest/v1/medalhas?select=medalha&limit=1', secreta)
+    const feriados = await pedir('/rest/v1/feriados?select=dia', secreta)
+    conferir(
+      medalhas.ok && feriados.ok && (await feriados.json()).length >= 21,
+      'medalhas e feriados criados',
+      'Rode supabase/migrations/20261223000000_medalhas.sql no SQL Editor.',
+    )
+
     const semLogin = await pedir('/rest/v1/atividades?select=id', publica)
     conferir(
       [401, 403].includes(semLogin.status),

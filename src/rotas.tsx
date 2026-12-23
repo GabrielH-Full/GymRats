@@ -22,7 +22,6 @@ function App() {
   )
 }
 
-/** Sem sessão, nenhuma tela abre. Os dados e o tempo real vivem aqui dentro. */
 function Protegida() {
   const { sessao } = useSessao()
   if (sessao === undefined) return <Carregando />
@@ -43,8 +42,6 @@ function ComBarra() {
   )
 }
 
-// createHashRouter é o HashRouter com suporte a useBlocker, que o Registro
-// usa para pedir confirmação também no botão voltar do celular.
 export const criarRotas = () =>
   createHashRouter([
     {

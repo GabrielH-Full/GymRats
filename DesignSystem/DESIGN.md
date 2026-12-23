@@ -400,11 +400,13 @@ Valores que o site de referência não define e que as telas do app usam. O tema
 | `--spacing-4` | 4px | Distância entre um texto e seu apoio |
 | `--spacing-44` | 44px | Área mínima de toque |
 | `--spacing-64` | 64px | Fotos de pessoa no pódio e ícones grandes |
+| `--spacing-120` | 120px | Altura da medalha na grade do Perfil |
 | `--container-app` | 480px | Largura máxima do app |
 | `--blur-navigation` | 16px | Desfoque da barra de baixo |
 | Fundo de janela | Charcoal a 40% | Escurece a tela atrás da janela |
 | Transição | 200ms ease-out | Toques, janelas e avisos |
+| Giro da medalha | 400ms | A moeda vira e mostra o verso |
 | Comemoração | 1600ms | Confete ao publicar um treino |
 | Foco do teclado | Contorno Ink de 2px, a 2px do elemento | Todo item clicável |
 
-As fotos de exemplo e os avatares usam só as cores da tabela Tokens — Colors.
+Os avatares usam só as cores da tabela Tokens — Colors. As moedas das medalhas vêm prontas do Figma, com cores próprias por categoria, que não são usadas em mais nenhum lugar do app.

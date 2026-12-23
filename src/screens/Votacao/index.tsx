@@ -47,7 +47,7 @@ export function Votacao() {
 
   const pessoa = pessoaDe(treino.pessoaId)
   const autor = pessoaDe(contestacao.pessoaId)
-  const atividade = atividadeDe(treino.atividadeId)
+  const atividade = atividadeDe(treino)
   const votos = Object.entries(contestacao.votos)
   const meuVoto = contestacao.votos[eu.id]
   const situacao = situacaoDaVotacao(contestacao)

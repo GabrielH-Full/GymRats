@@ -1,6 +1,8 @@
 export interface Atividade {
   id: string
   nome: string
+  /** Falso nas que saíram da escolha e só aparecem em treinos antigos. */
+  ativa?: boolean
 }
 
 export interface Pessoa {
@@ -34,6 +36,8 @@ export interface Treino {
   id: string
   pessoaId: string
   atividadeId: string
+  /** Nome digitado, só na atividade Extra. */
+  esporte: string | null
   fim: string
   duracaoMin: number
   pontos: number
@@ -53,6 +57,7 @@ export interface Treino {
 export interface TreinoPendente {
   id: string
   atividadeId: string
+  esporte: string | null
   /** Início no relógio deste aparelho, em milissegundos. */
   inicioLocal: number
   terminado: boolean

@@ -15,7 +15,7 @@ interface Props {
 
 export function LinhaTreino({ treino, mostrarPessoa, onAbrir }: Props) {
   const { pessoaDe, atividadeDe } = useNomes()
-  const atividade = atividadeDe(treino.atividadeId)
+  const atividade = atividadeDe(treino)
   const votando = treino.contestacao && situacaoDaVotacao(treino.contestacao) === 'aberta'
   const nota = votando ? 'Em votação' : motivoSemPontos(treino)
 
