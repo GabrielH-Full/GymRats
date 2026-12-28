@@ -6,18 +6,23 @@ import { BotaoLink } from '../../components/Botao'
 import { CampeaoSemana } from '../../components/CampeaoSemana'
 import { CartaoLink } from '../../components/Cartao'
 import { LinhaTreino } from '../../components/LinhaTreino'
+import { Mudanca } from '../../components/Mudanca'
 import { Vazio } from '../../components/Vazio'
+import { fraseDaDisputa } from '../../lib/disputa'
 import { contar } from '../../lib/formato'
-import { useDemo } from '../../state/DemoContext'
+import { useDemo, useNomes } from '../../state/DemoContext'
+import { Agenda } from './Agenda'
 
 // Só na abertura do app: depois a pessoa pode andar pelas telas com o treino rodando.
 let jaRetomou = false
 
 export function Inicio() {
   const { eu, metas, rankings, treinos, pendente } = useDemo()
+  const { pessoaDe } = useNomes()
   const navigate = useNavigate()
-  const meta = metas[eu.id] ?? { feitos: 0, total: 3, semanasSeguidas: 0 }
+  const meta = metas[eu.id] ?? { feitos: 0, total: 5, semanasSeguidas: 0 }
   const minha = rankings.semana.find((r) => r.pessoaId === eu.id)
+  const disputa = fraseDaDisputa(rankings.semana, eu.id, (id) => pessoaDe(id).nome)
   const faltam = meta.total - meta.feitos
   const ultimos = treinos.filter((t) => t.noFeed).slice(0, 3)
 
@@ -54,9 +59,13 @@ export function Inicio() {
           <CampeaoSemana />
           {minha && (
             <CartaoLink to="/ranking" className="flex items-center justify-between gap-16">
-              <span>
-                <span className="block text-card-heading">{minha.posicao}º lugar</span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-8">
+                  <span className="text-card-heading">{minha.posicao}º lugar</span>
+                  <Mudanca posicoes={minha.mudanca} />
+                </span>
                 <span className="mt-8 block text-texto">{contar(minha.pontos, 'ponto', 'pontos')} na semana</span>
+                {disputa && <span className="mt-8 block text-apoio font-medium wrap-break-word">{disputa}</span>}
               </span>
               <ChevronRight aria-hidden className="shrink-0" />
             </CartaoLink>
@@ -74,6 +83,8 @@ export function Inicio() {
             <ChevronRight aria-hidden className="shrink-0" />
           </CartaoLink>
         </div>
+
+        <Agenda meta={meta.total} />
 
         <section className="flex flex-col gap-16">
           <h2 className="text-section-label">Últimos treinos</h2>

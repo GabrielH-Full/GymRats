@@ -83,7 +83,7 @@ Cuidados:
 - **Treino pendente:** a própria pessoa enxerga o treino que ainda não publicou. Sem o filtro de `publicado_em`, ela ganharia a medalha antes da hora.
 - **Hora e dia:** o dia vem do `fim`, como nos pontos. Madrugador e Coruja usam o `inicio`.
 - **`meta_semana` não serve para 12 a 16:** ela só mostra a sequência atual. O cálculo de blocos é o mesmo, mas aqui vale o maior bloco da história.
-- **02, 12 a 17 e 50** usam `grupos.meta_dias`. Se a meta mudar no painel, essas medalhas são recalculadas, e o texto “3 dias” da medalha 02 precisa mudar também.
+- **02, 12 a 17 e 50** usam `grupos.meta_dias`. Se a meta mudar no painel, essas medalhas são recalculadas, e o texto e a imagem “5 dias” da medalha 02 precisam mudar também.
 - **17:** o número de semanas batidas com a segunda-feira no ano tem de ser igual ao total de segundas-feiras daquele ano, e a última semana já deve ter terminado.
 - **40 e 41** podem usar `campeoes_semana`. Na 41, as três semanas precisam ser consecutivas no calendário.
 - **42 e 43:** só períodos que começam em `2027-01-01` ou depois.

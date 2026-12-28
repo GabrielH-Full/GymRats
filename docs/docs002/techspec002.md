@@ -24,7 +24,7 @@ O arquivo é tudo ou nada: se falhar, o banco fica como estava. Se for rodado de
 
 | Onde | Mudança |
 | --- | --- |
-| `grupos` | `minutos_bloco` (30), `minutos_maximo` (120) e `meta_dias` (3) |
+| `grupos` | `minutos_bloco` (30), `minutos_maximo` (120) e `meta_dias` (5) |
 | `atividades` | `modalidade`: `musculacao`, `corrida` ou `extra` |
 | `regras` | Pontos por modalidade, em vez de por faixa de minutos |
 | `treinos` | `pontos_calculados`, `encerrado_no_limite`, `publicado_em` e `removido_do_feed_em` |

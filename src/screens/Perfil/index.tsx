@@ -1,4 +1,4 @@
-import { LogOut, Pencil } from 'lucide-react'
+import { CircleHelp, LogOut, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { Botao, BotaoLink } from '../../components/Botao'
@@ -107,10 +107,16 @@ function PerfilDe({ pessoa }: { pessoa: Pessoa }) {
       </section>
 
       {souEu && (
-        <Botao variante="secundario" onClick={sair}>
-          <LogOut aria-hidden size={20} />
-          Sair da conta
-        </Botao>
+        <div className="flex flex-col gap-8">
+          <BotaoLink to="/boas-vindas" state={{ revendo: true }} variante="secundario">
+            <CircleHelp aria-hidden size={20} />
+            Como funciona o app
+          </BotaoLink>
+          <Botao variante="secundario" onClick={sair}>
+            <LogOut aria-hidden size={20} />
+            Sair da conta
+          </Botao>
+        </div>
       )}
 
       <JanelasTreino janela={janela} onMudar={setJanela} />

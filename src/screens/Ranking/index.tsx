@@ -1,9 +1,12 @@
+import { Swords } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Abas } from '../../components/Abas'
 import { CampeaoSemana } from '../../components/CampeaoSemana'
+import { Cartao } from '../../components/Cartao'
 import { FotoPessoa } from '../../components/FotoPessoa'
 import { LinhaRanking } from '../../components/LinhaRanking'
+import { fraseDaDisputa } from '../../lib/disputa'
 import { useDemo, useNomes } from '../../state/DemoContext'
 import type { Periodo } from '../../types'
 
@@ -23,6 +26,7 @@ export function Ranking() {
   const { pessoaDe } = useNomes()
   const [periodo, setPeriodo] = useState<Periodo>('semana')
   const lista = rankings[periodo]
+  const disputa = fraseDaDisputa(lista, eu.id, (id) => pessoaDe(id).nome)
   // Só sobe quem pontuou: pode haver menos de 3 pessoas, ou nenhuma.
   const podio = degraus.filter((lugar) => lista[lugar]?.pontos > 0)
 
@@ -40,6 +44,12 @@ export function Ranking() {
         className="flex animate-entrar flex-col gap-32"
       >
         {podio.length === 0 && <p className="text-texto">Ninguém pontuou ainda. O primeiro treino já lidera.</p>}
+        {disputa && (
+          <Cartao className="flex items-center gap-16">
+            <Swords aria-hidden size={32} className="shrink-0" />
+            <p className="min-w-0 text-texto font-semibold wrap-break-word">{disputa}</p>
+          </Cartao>
+        )}
         <div className={`flex items-end justify-center gap-8 ${podio.length === 0 ? 'hidden' : ''}`}>
           {podio.map((lugar) => {
             const item = lista[lugar]
@@ -64,13 +74,18 @@ export function Ranking() {
           })}
         </div>
 
-        <ol className="flex flex-col gap-8">
-          {lista.map((item) => (
-            <li key={item.pessoaId}>
-              <LinhaRanking item={item} pessoa={pessoaDe(item.pessoaId)} voce={item.pessoaId === eu.id} />
-            </li>
-          ))}
-        </ol>
+        <div className="flex flex-col gap-16">
+          <ol className="flex flex-col gap-8">
+            {lista.map((item) => (
+              <li key={item.pessoaId}>
+                <LinhaRanking item={item} pessoa={pessoaDe(item.pessoaId)} voce={item.pessoaId === eu.id} />
+              </li>
+            ))}
+          </ol>
+          {lista.some((item) => item.mudanca !== 0) && (
+            <p className="text-apoio text-body-gray">As setas mostram as posições ganhas ou perdidas hoje.</p>
+          )}
+        </div>
       </div>
     </main>
   )
