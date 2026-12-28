@@ -17,7 +17,7 @@ const imagens = import.meta.glob<string>('../assets/medalhas/*.svg', {
 const porCategoria: Record<string, [id: string, titulo: string, criterio: string][]> = {
   'Primeiros passos': [
     ['saiu-do-sofa', 'Saiu do Sofá', 'Primeiro treino'],
-    ['primeira-meta', 'Primeira Meta', '3 dias na mesma semana'],
+    ['primeira-meta', 'Primeira Meta', '5 dias na mesma semana'],
     ['primeiro-ferro', 'Primeiro Ferro', 'Primeira musculação'],
     ['primeira-passada', 'Primeira Passada', 'Primeira corrida'],
     ['fora-da-caixa', 'Fora da Caixa', 'Primeiro esporte extra'],

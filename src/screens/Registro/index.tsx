@@ -11,6 +11,7 @@ import { IconeAtividade } from '../../components/IconeAtividade'
 import { Janela } from '../../components/Janela'
 import { MolduraFoto } from '../../components/MolduraFoto'
 import { Vazio } from '../../components/Vazio'
+import { modalidadeExistente } from '../../lib/esporte'
 import { duracao } from '../../lib/formato'
 import { mensagemDeErro } from '../../lib/supabase'
 import { useDemo, useNomes } from '../../state/DemoContext'
@@ -43,11 +44,15 @@ export function Registro() {
   const [atividadeId, setAtividadeId] = useState<string | null>(null)
   const [esporte, setEsporte] = useState('')
   const [escolheu, setEscolheu] = useState(false)
+  /** Modalidade que já existe para o esporte digitado no Extra. Abre o aviso. */
+  const [repetidaId, setRepetidaId] = useState<string | null>(null)
   const [fotos, setFotos] = useState<Partial<Record<MomentoFoto, Foto>>>({})
   const [verResumo, setVerResumo] = useState(false)
   const [busca, setBusca] = useState<'nao' | 'feita' | 'falhou'>('nao')
   const [descartando, setDescartando] = useState(false)
   const [publicado, setPublicado] = useState<{ pontos: number; conta: boolean } | null>(null)
+  /** Quem escolheu ir para o Início já decidiu: não pergunta de novo se quer sair. */
+  const saidaLiberada = useRef(false)
   const tituloRef = useRef<HTMLHeadingElement>(null)
 
   const nomeEsporte = atividadeId === EXTRA ? esporte.trim() : ''
@@ -56,12 +61,15 @@ export function Registro() {
     : atividadeId
       ? atividadeDe({ atividadeId, esporte: nomeEsporte })
       : undefined
+  const repetida = repetidaId ? atividadeDe({ atividadeId: repetidaId, esporte: null }) : undefined
   const podeContinuar = !!atividadeId && (atividadeId !== EXTRA || !!nomeEsporte)
   const passo = !pendente ? (escolheu ? 2 : 1) : !pendente.terminado ? 3 : fotos.inicio && fotos.fim && verResumo ? 5 : 4
   const faltaInicio = passo === 4 && !fotos.inicio
   const semPontos = pendente?.terminado && pendente.pontos === 0
 
-  const saida = useBlocker((pendente !== null || atividadeId !== null) && !publicado)
+  const saida = useBlocker(
+    () => (pendente !== null || atividadeId !== null) && !publicado && !saidaLiberada.current,
+  )
   const saindo = saida.state === 'blocked'
 
   useEffect(() => {
@@ -101,6 +109,25 @@ export function Registro() {
   function sair() {
     if (key === 'default') navigate('/', { replace: true })
     else navigate(-1)
+  }
+
+  function continuar() {
+    if (!podeContinuar) return
+    const existente = nomeEsporte && modalidadeExistente(nomeEsporte)
+    if (existente) setRepetidaId(existente)
+    else setEscolheu(true)
+  }
+
+  function seguirParaExistente() {
+    setAtividadeId(repetidaId)
+    setEsporte('')
+    setRepetidaId(null)
+    setEscolheu(true)
+  }
+
+  function irParaInicio() {
+    saidaLiberada.current = true
+    navigate('/', { replace: true })
   }
 
   function guardar(momento: MomentoFoto, blob: Blob) {
@@ -196,7 +223,7 @@ export function Registro() {
           className="flex flex-1 flex-col gap-24"
           onSubmit={(e) => {
             e.preventDefault()
-            if (podeContinuar) setEscolheu(true)
+            continuar()
           }}
         >
           <div className="flex flex-1 flex-col gap-8">
@@ -329,6 +356,22 @@ export function Registro() {
           </Botao>
         </>
       )}
+
+      <Janela
+        aberta={!!repetida}
+        titulo={`${repetida?.nome} já está na lista`}
+        onFechar={() => setRepetidaId(null)}
+      >
+        <p className="mb-24 text-texto wrap-anywhere">
+          “{nomeEsporte}” já tem modalidade própria e não vale como Extra.
+        </p>
+        <div className="flex flex-col gap-8">
+          <Botao onClick={seguirParaExistente}>Seguir com {repetida?.nome}</Botao>
+          <Botao variante="secundario" onClick={irParaInicio}>
+            Voltar para o Início
+          </Botao>
+        </div>
+      </Janela>
 
       <Janela
         aberta={saindo}

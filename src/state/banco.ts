@@ -7,7 +7,8 @@ import gabriel from '../assets/avatares/gabriel.svg'
 import leo from '../assets/avatares/leo.svg'
 import nina from '../assets/avatares/nina.svg'
 import oculos from '../assets/avatares/oculos.svg'
-import { semanaPassada } from '../lib/formato'
+import { comMudanca } from '../lib/disputa'
+import { diaSP, semanaPassada } from '../lib/formato'
 import { conferir, supabase } from '../lib/supabase'
 import type {
   Atividade,
@@ -82,6 +83,25 @@ export async function lerTreino(id: string) {
   ) as unknown as LinhaTreinoCompleta | null
 }
 
+/** Dias (em São Paulo) que valem para a meta: treino publicado, de ao menos um bloco e não anulado. */
+export async function lerDiasTreinados(pessoaId: string, minutosBloco: number, de: string, ate: string) {
+  const linhas = conferir(
+    await supabase
+      .from('treinos')
+      .select('fim, contestacoes(resultado)')
+      .eq('pessoa_id', pessoaId)
+      .not('publicado_em', 'is', null)
+      .gte('duracao_min', minutosBloco)
+      .gte('fim', `${de}T00:00:00-03:00`)
+      .lte('fim', `${ate}T23:59:59.999-03:00`),
+  ) as unknown as { fim: string; contestacoes: { resultado: string | null } | { resultado: string | null }[] | null }[]
+  return new Set(
+    linhas
+      .filter(({ contestacoes: c }) => (Array.isArray(c) ? c[0] : c)?.resultado !== 'anulado')
+      .map((l) => diaSP(l.fim)),
+  )
+}
+
 export async function lerPendente(euId: string) {
   return conferir(
     await supabase.from('treinos').select('*').eq('pessoa_id', euId).is('publicado_em', null).maybeSingle(),
@@ -133,6 +153,14 @@ export async function lerPontuacao(desde: string | undefined): Promise<Pontuacao
       conferir(await supabase.rpc('ranking', { p_periodo })) as { pessoa_id: string; posicao: number; pontos: number }[]
     ).map((l) => ({ pessoaId: l.pessoa_id, posicao: l.posicao, pontos: l.pontos }))
 
+  /** O que cada pessoa somou hoje: sem isso, sobra o Ranking de ontem. */
+  const lerPontosHoje = async () => {
+    const linhas = conferir(
+      await supabase.from('pontos_por_treino').select('pessoa_id, pontos').eq('dia', diaSP()).eq('conta', true),
+    ) as { pessoa_id: string; pontos: number }[]
+    return Object.fromEntries(linhas.map((l) => [l.pessoa_id, l.pontos]))
+  }
+
   const lerPorTreino = async () => {
     if (!desde) return {}
     const linhas = conferir(
@@ -145,16 +173,17 @@ export async function lerPontuacao(desde: string | undefined): Promise<Pontuacao
     return Object.fromEntries(linhas.map((l) => [l.treino_id, l.conta]))
   }
 
-  const [semana, mes, ano, porTreino, metas, campeoes] = await Promise.all([
+  const [semana, mes, ano, hoje, porTreino, metas, campeoes] = await Promise.all([
     ranking('semana'),
     ranking('mes'),
     ranking('ano'),
+    lerPontosHoje(),
     lerPorTreino(),
     supabase.from('meta_semana').select('pessoa_id, dias_feitos, meta_dias, semanas_seguidas'),
     supabase.from('campeoes_semana').select('pessoa_id, pontos').eq('semana', semanaPassada()),
   ])
   return {
-    rankings: { semana, mes, ano },
+    rankings: { semana: comMudanca(semana, hoje), mes: comMudanca(mes, hoje), ano: comMudanca(ano, hoje) },
     porTreino,
     metas: Object.fromEntries(
       (conferir(metas) ?? []).map((l) => [

@@ -18,6 +18,9 @@
   --color-recovery-green: #31ce01;
   --color-metric-blue: #415eee;
   --color-sleep-lilac: #b9a6ff;
+  /* Só na Agenda, tirados do Figma: a faixa das semanas e os dias da semana. */
+  --color-mist: #dbe4f0;
+  --color-slate: #5b6677;
 
   --font-sans: -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', sans-serif;
   --default-font-family: var(--font-sans);

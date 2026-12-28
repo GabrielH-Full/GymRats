@@ -72,6 +72,8 @@ export interface PosicaoRanking {
   pessoaId: string
   posicao: number
   pontos: number
+  /** Posições ganhas (positivo) ou perdidas (negativo) hoje. */
+  mudanca: number
 }
 
 export interface Meta {

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Pessoa, PosicaoRanking } from '../types'
 import { FotoPessoa } from './FotoPessoa'
+import { Mudanca } from './Mudanca'
 
 export function LinhaRanking({ item, pessoa, voce }: { item: PosicaoRanking; pessoa: Pessoa; voce: boolean }) {
   return (
@@ -16,6 +17,7 @@ export function LinhaRanking({ item, pessoa, voce }: { item: PosicaoRanking; pes
         <span className="block truncate font-medium">{pessoa.nome}</span>
         {voce && <span className="block text-apoio">você</span>}
       </span>
+      <Mudanca posicoes={item.mudanca} />
       <span className="shrink-0 text-right">
         <span className="font-semibold">{item.pontos.toLocaleString('pt-BR')}</span>{' '}
         <span className="text-apoio">pts</span>

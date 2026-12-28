@@ -2,6 +2,7 @@ import { createHashRouter, Navigate, Outlet, ScrollRestoration } from 'react-rou
 import { Aviso } from './components/Aviso'
 import { BarraInferior } from './components/BarraInferior'
 import { Carregando } from './components/Estados'
+import { BoasVindas } from './screens/BoasVindas'
 import { Entrada } from './screens/Entrada'
 import { Feed } from './screens/Feed'
 import { Inicio } from './screens/Inicio'
@@ -11,6 +12,7 @@ import { Registro } from './screens/Registro'
 import { Votacao } from './screens/Votacao'
 import { DemoProvider } from './state/DemoContext'
 import { useSessao } from './state/SessaoContext'
+import { useApresentacao } from './state/useApresentacao'
 
 function App() {
   return (
@@ -34,6 +36,8 @@ function Protegida() {
 }
 
 function ComBarra() {
+  const { precisa } = useApresentacao()
+  if (precisa) return <Navigate to="/boas-vindas" replace />
   return (
     <>
       <Outlet />
@@ -51,6 +55,7 @@ export const criarRotas = () =>
         {
           element: <Protegida />,
           children: [
+            { path: '/boas-vindas', element: <BoasVindas /> },
             { path: '/registrar', element: <Registro /> },
             {
               element: <ComBarra />,
